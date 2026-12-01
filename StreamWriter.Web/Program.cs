@@ -1,3 +1,4 @@
+using StreamWriter.Web;
 using StreamWriter.Web.Controllers;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,14 +9,30 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-builder.Services.AddSingleton<IDailyChallangeTextGenerator>(
-    new RotatingDailyChallangeTextGenerator([
-        "Typing text 1",
-        "Typing text 2",
-        "Typing text 3",
-        "Typing text 4"
-        ])
-    );
+builder.Services.AddOptions<DailyChallengeTextGeneratorOptions>()
+    .Bind(builder.Configuration.GetSection(DailyChallengeTextGeneratorOptions.SectionName))
+    .Validate(options =>
+    {
+        try
+        {
+            _ = DailyChallengeTextGeneratorFactory.Create(options.Generator);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }, "The DailyChallengeTextGenerator configuration is invalid.")
+    .ValidateOnStart();
+
+builder.Services.AddSingleton<IDailyChallengeTextGenerator>(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<Microsoft.Extensions.Options.IOptions<DailyChallengeTextGeneratorOptions>>()
+        .Value;
+
+    return DailyChallengeTextGeneratorFactory.Create(options.Generator);
+});
 
 var app = builder.Build();
 
