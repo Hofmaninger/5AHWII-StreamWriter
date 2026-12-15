@@ -105,17 +105,36 @@
             color: #dc3545;
             background-color: rgba(220, 53, 69, 0.25);
         }
+
+        .error-banner {
+            display: none;
+            color: red;
+            background: #ffebee;
+            padding: 1rem;
+            margin: 1rem 0;
+            border: 1px solid #ffcdd2;
+            border-radius: 4px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .error-banner.visible {
+            display: block;
+        }
     </style>
 </head>
 
 <body>
     <h1>HTLVB Daily Typing Challenge</h1>
 
+    <div id="error" class="error-banner" hidden></div>
+
     <main>
         <div id="loading" class="loading">
             <div class="loading-bar"></div>
             <span>Lade Text ...</span>
         </div>
+
 
         <div id="typing-state" class="typing-state"></div>
 
@@ -125,7 +144,11 @@
     <script>
         async function loadDailyChallengeText() {
             const response = await fetch('/daily-challenge/text')
+            if (response.status !== 200) {
+                throw `Server returned ${response.status} when trying to load daily challange`;
+            }
             return await response.text()
+
         }
 
         function getEmptyTypingState(text) {
@@ -245,8 +268,16 @@
         })
 
         async function initialize() {
-            const text = await loadDailyChallengeText()
-            typingState = getEmptyTypingState(text)
+            try {
+                const text = await loadDailyChallengeText()
+                typingState = getEmptyTypingState(text)
+            }
+            catch {
+                const errorContainer = document.getElementById("error")
+                errorContainer.textContent = 'Fehler beim Laden der Daily Challange. Biffe versuche es später erneut.'
+                errorContainer.removeAttribute("hidden");
+                errorContainer.classList.add("visible")
+            }
             document.getElementById("loading").remove()
             render()
         }

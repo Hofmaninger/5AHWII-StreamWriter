@@ -18,6 +18,7 @@ namespace StreamWriter.Web
                 "randomspecialcharacters" => new DailyChallengeWithRandomSpecialCharactersTextGenerator(
                     CreateInner(configuration),
                     ValidateRatio(configuration.SpecialCharacterRatio)),
+                "failingtextgenerator" => CreateFailingTextGenerator(configuration),
                 _ => throw new InvalidOperationException(
                     $"Unknown daily challenge text generator type '{configuration.Type}'.")
             };
@@ -44,6 +45,18 @@ namespace StreamWriter.Web
             }
 
             return Create(configuration.Inner);
+        }
+
+        private static IDailyChallengeTextGenerator CreateFailingTextGenerator(
+            DailyChallengeTextGeneratorConfiguration configuration)
+        {
+            if (configuration.Inner is null)
+            {
+                throw new InvalidOperationException(
+                    "FailingTextGenerator requires a non-null inner generator.");
+            }
+
+            return new FailingTextGenerator(configuration.FailureRatio, CreateInner(configuration));
         }
 
         private static int ValidateDelay(int delaySeconds)

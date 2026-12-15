@@ -5,6 +5,7 @@
         private readonly double _ratio;
         private readonly IDailyChallengeTextGenerator _inner;
 
+
         public FailingTextGenerator(double ratio, IDailyChallengeTextGenerator inner)
         {
             _ratio = ratio;
